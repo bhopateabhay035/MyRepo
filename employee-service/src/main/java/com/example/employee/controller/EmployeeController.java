@@ -6,7 +6,7 @@ import com.example.employee.dto.EmployeeResponse;
 import io.micronaut.http.annotation.*;
 import io.micronaut.http.HttpResponse;
 import jakarta.inject.Inject;
-import reactor.core.publisher.Mono;
+import java.util.concurrent.CompletableFuture;
 
 import java.util.List;
 import java.util.Optional;
@@ -26,20 +26,32 @@ public class EmployeeController {
     }
 
     @Get("/view/{id}")
-    public Mono<EmployeeResponse> getById(@PathVariable Long id) {
-        return employeeService.getEmployeeWithDepartment(id);
+    public HttpResponse<EmployeeResponse> getById(@PathVariable Long id) {
+        try {
+            EmployeeResponse response = employeeService.getEmployeeWithDepartment(id);
+            return HttpResponse.ok(response);
+        } catch (com.example.employee.exception.ResourceNotFoundException e) {
+            return HttpResponse.notFound();
+        } catch (Exception e) {
+            return HttpResponse.serverError();
+        }
     }
 
     @Post("/save")
     public HttpResponse<Employee> create(@Body Employee employee) {
-        Employee created = employeeService.createEmployee(
-                employee.getUsername(),
-                employee.getEmail(),
-                employee.getEmployeeId(),
-                employee.getDepartmentId()
-        );
-        return HttpResponse.created(created);
+        try {
+            Employee created = employeeService.createEmployee(
+                    employee.getUsername(),
+                    employee.getEmail(),
+                    employee.getEmployeeId(),
+                    employee.getDepartmentId()
+            );
+            return HttpResponse.created(created);
+        } catch (Exception e) {
+            return HttpResponse.badRequest();
+        }
     }
+
 
     @Put("/edit/{id}")
     public HttpResponse<Employee> update(@PathVariable Long id, @Body Employee employee) {
@@ -52,14 +64,20 @@ public class EmployeeController {
                     employee.getDepartmentId()
             );
             return HttpResponse.ok(updated);
-        } catch (RuntimeException e) {
+        } catch (com.example.employee.exception.ResourceNotFoundException e) {
             return HttpResponse.notFound();
+        } catch (Exception e) {
+            return HttpResponse.serverError();
         }
     }
 
     @Delete("/delete/{id}")
     public HttpResponse<Void> delete(@PathVariable Long id) {
-        employeeService.deleteEmployee(id);
-        return HttpResponse.noContent();
+        try {
+            employeeService.deleteEmployee(id);
+            return HttpResponse.noContent();
+        } catch (Exception e) {
+            return HttpResponse.serverError();
+        }
     }
 }

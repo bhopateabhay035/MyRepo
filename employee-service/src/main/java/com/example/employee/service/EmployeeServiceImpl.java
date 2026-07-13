@@ -7,9 +7,10 @@ import com.example.employee.dto.DepartmentDTO;
 import com.example.employee.dto.EmployeeResponse;
 import io.micronaut.context.annotation.Primary;
 import jakarta.inject.Singleton;
+import com.example.employee.exception.ResourceNotFoundException;
 import java.util.List;
 import java.util.Optional;
-import reactor.core.publisher.Mono;
+import java.util.concurrent.CompletableFuture;
 
 @Singleton
 @Primary
@@ -28,17 +29,22 @@ public class EmployeeServiceImpl implements EmployeeService {
     }
 
     @Override
-    public Mono<EmployeeResponse> getEmployeeWithDepartment(Long id) {
-        return Mono.fromCallable(() -> employeeRepository.findById(id))
-                .flatMap(optEmployee -> {
-                    if (optEmployee.isEmpty()) {
-                        return Mono.empty();
-                    }
-                    Employee employee = optEmployee.get();
-                    return departmentClient.getDepartmentById(employee.getDepartmentId())
-                            .map(dept -> new EmployeeResponse(employee, dept.name()))
-                            .defaultIfEmpty(new EmployeeResponse(employee, "Unknown"));
-                });
+    public EmployeeResponse getEmployeeWithDepartment(Long id) {
+        Employee employee = employeeRepository.findById(id)
+                .orElseThrow(() -> new com.example.employee.exception.ResourceNotFoundException("Employee not found with id: " + id));
+
+        String deptName = "Unknown";
+        try {
+            DepartmentDTO dept = departmentClient.getDepartmentById(employee.getDepartmentId());
+            if (dept != null) {
+                deptName = dept.name();
+            }
+        } catch (Exception e) {
+            // Log error here
+            deptName = "Department Service Unavailable";
+        }
+
+        return new EmployeeResponse(employee, deptName);
     }
 
     @Override
@@ -60,7 +66,7 @@ public class EmployeeServiceImpl implements EmployeeService {
             employee.setEmployeeId(employeeId);
             employee.setDepartmentId(departmentId);
             return employeeRepository.save(employee);
-        }).orElseThrow(() -> new RuntimeException("Employee not found with id: " + id));
+        }).orElseThrow(() -> new ResourceNotFoundException("Employee not found with id: " + id));
     }
 
     @Override
