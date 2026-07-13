@@ -19,6 +19,8 @@ dependencies {
     implementation("io.micronaut.data:micronaut-data-hibernate-jpa")
     implementation("io.micronaut.sql:micronaut-jdbc-hikari")
     implementation("io.micronaut:micronaut-http-client")
+    implementation("io.micronaut.discovery:micronaut-discovery-client")
+    implementation("io.projectreactor:reactor-core")
     compileOnly("jakarta.persistence:jakarta.persistence-api")
     runtimeOnly("ch.qos.logback:logback-classic")
     runtimeOnly("com.h2database:h2")
@@ -27,7 +29,7 @@ dependencies {
 }
 
 application {
-    mainClass.set("com.example.department.DepartmentApplication")
+    mainClass.set("com.example.employee.EmployeeApplication")
 }
 
 java {
@@ -49,7 +51,7 @@ micronaut {
     testRuntime("junit5")
     processing {
         incremental(true)
-        annotations("com.example.department.*")
+        annotations("com.example.employee.*")
     }
     aot {
         optimizeServiceLoading = false
